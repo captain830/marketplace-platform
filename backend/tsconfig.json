@@ -1,5 +1,4 @@
-﻿
-{
+﻿{
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
@@ -13,10 +12,7 @@
     "isolatedModules": true,
     "outDir": "dist",
     "rootDir": "src",
-    "baseUrl": "src",
-    "paths": {
-      "@/*": ["*"]
-    }
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src/**/*", "tests/**/*"],
   "exclude": ["node_modules", "dist"]
