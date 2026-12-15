@@ -1,0 +1,13 @@
+{
+  "name": "marketplace-platform",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Production-ready multi-vendor marketplace",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "install:all": "npm --prefix frontend install && npm --prefix backend install",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build"
+  }
+}
