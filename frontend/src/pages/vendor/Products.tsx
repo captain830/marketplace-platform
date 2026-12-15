@@ -198,7 +198,6 @@ function ProductModal({
   const qc = useQueryClient();
   const [error, setError] = useState('');
   const [imageUrl, setImageUrl] = useState(product?.primary_image?.url ?? '');
-  const [uploading, setUploading] = useState(false);
 
   const [form, setForm] = useState({
     name: product?.name ?? '',
@@ -391,7 +390,7 @@ function ProductModal({
             <div className="flex gap-2 items-center flex-wrap">
               <UploadButton
                 bucket="product-images"
-                label={uploading ? 'Uploading...' : 'Upload image'}
+                label="Upload image"
                 onUploaded={(url) => setImageUrl(url)}
               />
               <span className="text-xs text-muted-foreground">
