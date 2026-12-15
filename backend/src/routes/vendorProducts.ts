@@ -34,18 +34,29 @@ const baseFields = {
   image_url: z.string().url().optional().or(z.literal('')),
 };
 
-const productSchema = z
-  .object(baseFields)
-  .refine(
-    (d) =>
-      d.compare_at_price == null ||
-      d.compare_at_price === 0 ||
-      d.compare_at_price >= d.price,
-    {
-      message: 'Compare-at price must be >= selling price',
-      path: ['compare_at_price'],
-    }
-  );
+const productBaseSchema = z.object({
+  name: z.string().min(2).max(200),
+  description: z.string().max(5000).optional().or(z.literal('')),
+  category_id: z.string().uuid().nullable().optional(),
+  price: z.coerce.number().min(0),
+  compare_at_price: z.coerce.number().min(0).nullable().optional(),
+  stock: z.coerce.number().int().min(0),
+  brand: z.string().max(100).optional().or(z.literal('')),
+  sku: z.string().max(80).optional().or(z.literal('')),
+  is_active: z.boolean().optional(),
+  image_url: z.string().url().optional().or(z.literal('')),
+});
+
+const productSchema = productBaseSchema.refine(
+  (d) =>
+    d.compare_at_price == null ||
+    d.compare_at_price === 0 ||
+    d.compare_at_price >= d.price,
+  {
+    message: 'Compare-at price must be >= selling price',
+    path: ['compare_at_price'],
+  }
+);
 
 function mapProduct(p: any) {
   return {
@@ -177,7 +188,7 @@ router.patch('/:id', async (req, res) => {
 
   if (!existing) return fail(res, 'Product not found', 404);
 
-  const parsed = productSchema.partial().safeParse(req.body);
+  const parsed = productBaseSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     return fail(res, JSON.stringify(parsed.error.flatten().fieldErrors), 400);
   }
