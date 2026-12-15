@@ -207,27 +207,28 @@ router.patch('/:id', async (req, res) => {
   }
 
   if (image_url) {
-    // Replace primary image: unset existing primaries, insert new, or update first
-    const { data: existingImgs } = await supabaseAdmin
-      .from('product_images')
-      .select('id')
-      .eq('product_id', req.params.id)
-      .eq('is_primary', true)
-      .limit(1);
+  const { data: existingImgs } = await supabaseAdmin
+    .from('product_images')
+    .select('id')
+    .eq('product_id', req.params.id)
+    .eq('is_primary', true)
+    .limit(1);
 
-    if (existingImgs && existingImgs.length > 0) {
-      await supabaseAdmin
-        .from('product_images')
-        .update({ url: image_url })
-        .eq('id', existingImgs[0].id);
-    } else {
-      await supabaseAdmin.from('product_images').insert({
-        product_id: req.params.id,
-        url: image_url,
-        is_primary: true,
-      });
-    }
+  const first = existingImgs?.[0];
+
+  if (first) {
+    await supabaseAdmin
+      .from('product_images')
+      .update({ url: image_url })
+      .eq('id', first.id);
+  } else {
+    await supabaseAdmin.from('product_images').insert({
+      product_id: req.params.id,
+      url: image_url,
+      is_primary: true,
+    });
   }
+}
 
   const { data: full } = await supabaseAdmin
     .from('products')
