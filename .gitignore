@@ -1,0 +1,108 @@
+# .gitignore
+@"
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+
+# Build output
+dist/
+build/
+out/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# Vercel
+.vercel
+
+# Coverage / tests
+coverage/
+.nyc_output/
+
+# Supabase
+.supabase/
+"@ | Out-File -FilePath ".gitignore" -Encoding utf8
+
+# .env.example (root - reference only)
+@"
+# ==============================================
+# ROOT ENV REFERENCE (copy values into each app)
+# ==============================================
+# FRONTEND (prefix VITE_ and safe for browser)
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
+VITE_API_BASE_URL=http://localhost:4000/api
+VITE_APP_NAME=Marketplace
+VITE_APP_URL=http://localhost:5173
+
+# BACKEND (server-only, NEVER prefix with VITE_)
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+DATABASE_URL=
+
+INTASEND_API_KEY=
+INTASEND_PUBLISHABLE_KEY=
+INTASEND_WEBHOOK_SECRET=
+INTASEND_ENVIRONMENT=sandbox
+
+JWT_SECRET=
+FRONTEND_URL=http://localhost:5173
+BACKEND_URL=http://localhost:4000
+
+EMAIL_PROVIDER_API_KEY=
+"@ | Out-File -FilePath ".env.example" -Encoding utf8
+
+# README
+@"
+# Multi-Vendor Marketplace Platform
+
+Production-ready multi-vendor e-commerce marketplace.
+
+## Structure
+- `frontend/` - React + Vite + TypeScript + Tailwind + Shadcn/UI
+- `backend/`  - Node + Express + TypeScript REST API
+- `supabase/` - Database migrations, seeds, edge functions
+- `docs/`     - Architecture, API, security, deployment guides
+- `scripts/`  - Dev/utility scripts
+
+## Quick start
+See \`docs/\` for full setup guides.
+"@ | Out-File -FilePath "README.md" -Encoding utf8
+
+# Root package.json (workspace helper)
+@"
+{
+  \"name\": \"marketplace-platform\",
+  \"private\": true,
+  \"version\": \"0.1.0\",
+  \"description\": \"Production-ready multi-vendor marketplace\",
+  \"scripts\": {
+    \"dev:frontend\": \"npm --prefix frontend run dev\",
+    \"dev:backend\": \"npm --prefix backend run dev\",
+    \"install:all\": \"npm --prefix frontend install && npm --prefix backend install\",
+    \"build:frontend\": \"npm --prefix frontend run build\",
+    \"build:backend\": \"npm --prefix backend run build\"
+  }
+}
+"@ | Out-File -FilePath "package.json" -Encoding utf8
