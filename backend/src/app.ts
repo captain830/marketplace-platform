@@ -12,12 +12,12 @@ import storesRoutes from './routes/stores';
 import wishlistRoutes from './routes/wishlist';
 import vendorRoutes from './routes/vendor';
 import vendorProductsRoutes from './routes/vendorProducts';
+import vendorOrdersRoutes from './routes/vendorOrders';
 import adminRoutes from './routes/admin';
 import uploadsRoutes from './routes/uploads';
 import cartRoutes from './routes/cart';
 import checkoutRoutes from './routes/checkout';
 import ordersRoutes from './routes/orders';
-import vendorOrdersRoutes from './routes/vendorOrders';
 import paymentsRoutes from './routes/payments';
 import webhooksRoutes from './routes/webhooks';
 import revenueRoutes from './routes/revenue';
@@ -30,24 +30,16 @@ import profileRoutes from './routes/profile';
 export function createApp() {
   const app = express();
 
+  // ── Middleware FIRST
   app.use(helmet());
   app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
   app.use(compression());
-  app.use('/api/webhooks', express.raw({ type: '*/*', limit: '1mb' }) as any);
-  app.use('/api/payments', paymentsRoutes);
-  app.use('/api/revenue', revenueRoutes);
-  app.use('/api/wallet', walletRoutes);
-  app.use('/api/webhooks', webhooksRoutes); 
-  app.use('/api/reviews', reviewsRoutes);
-  app.use('/api/notifications', notificationsRoutes);
-  app.use('/api/support', supportRoutes);
-  app.use('/api/profile', profileRoutes);
-
-  app.use(express.json({ limit: '10mb' }));
+  app.use(express.json({ limit: '10mb' }));         // ← MUST be here
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser());
   app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
+  // ── Routes AFTER middleware
   app.get('/health', (_req, res) => {
     res.json({ ok: true, service: 'marketplace-backend', env: env.NODE_ENV });
   });
@@ -57,14 +49,22 @@ export function createApp() {
   app.use('/api/products', productsRoutes);
   app.use('/api/stores', storesRoutes);
   app.use('/api/wishlist', wishlistRoutes);
-  app.use('/api/cart', cartRoutes);
-app.use('/api/checkout', checkoutRoutes);
-app.use('/api/orders', ordersRoutes);
-app.use('/api/vendor/orders', vendorOrdersRoutes);
   app.use('/api/vendor', vendorRoutes);
   app.use('/api/vendor/products', vendorProductsRoutes);
+  app.use('/api/vendor/orders', vendorOrdersRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/uploads', uploadsRoutes);
+  app.use('/api/cart', cartRoutes);
+  app.use('/api/checkout', checkoutRoutes);
+  app.use('/api/orders', ordersRoutes);
+  app.use('/api/payments', paymentsRoutes);
+  app.use('/api/webhooks', webhooksRoutes);
+  app.use('/api/revenue', revenueRoutes);
+  app.use('/api/wallet', walletRoutes);
+  app.use('/api/reviews', reviewsRoutes);
+  app.use('/api/notifications', notificationsRoutes);
+  app.use('/api/support', supportRoutes);
+  app.use('/api/profile', profileRoutes);
 
   app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 
