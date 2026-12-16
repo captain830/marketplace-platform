@@ -7,6 +7,16 @@ import { ok, fail, parsePagination } from '../utils/http';
 const router = Router();
 router.use(requireAuth);
 
+const createSchema = z.object({
+  subject: z.string().min(3).max(200),
+  category: z
+    .enum(['general', 'order', 'payment', 'refund', 'vendor', 'account', 'other'])
+    .default('general'),
+  priority: z.enum(['low', 'normal', 'high', 'urgent']).default('normal'),
+  order_id: z.string().uuid().optional().nullable(),
+  message: z.string().min(5).max(4000),
+});
+
 // GET /api/support — my tickets
 router.get('/', async (req, res) => {
   const { data, error } = await supabaseAdmin
@@ -20,21 +30,20 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/support — create ticket
-const createSchema = z.object({
-  subject: z.string().min(3).max(200),
-  category: z.enum(['general','order','payment','refund','vendor','account','other']).default('general'),
-  priority: z.enum(['low','normal','high','urgent']).default('normal'),
-  order_id: z.string().uuid().optional().nullable(),
-  message: z.string().min(5).max(4000),
-});
-
 router.post('/', async (req, res) => {
-  const parsed = createSchema.safeParse(req.body);
-  if (!parsed.success) return fail(res, JSON.stringify(parsed.error.flatten().fieldErrors), 400);
+  console.log('[support POST] body:', JSON.stringify(req.body));
+  console.log('[support POST] user:', req.user);
 
-  // Generate number via RPC
-  const { data: numData } = await supabaseAdmin.rpc('generate_ticket_number');
-  const ticketNumber = numData || `TKT-${Date.now()}`;
+  const parsed = createSchema.safeParse(req.body);
+  if (!parsed.success) {
+    console.error('[support POST] validation:', parsed.error.flatten());
+    return fail(res, JSON.stringify(parsed.error.flatten().fieldErrors), 400);
+  }
+
+  // Generate number via RPC (fallback to timestamp if RPC fails)
+  const { data: numData, error: numErr } = await supabaseAdmin.rpc('generate_ticket_number');
+  if (numErr) console.warn('[support POST] ticket number RPC failed:', numErr);
+  const ticketNumber = (numData as string) || `TKT-${Date.now()}`;
 
   const { data: ticket, error } = await supabaseAdmin
     .from('support_tickets')
@@ -49,14 +58,22 @@ router.post('/', async (req, res) => {
     .select('*')
     .single();
 
-  if (error || !ticket) return fail(res, error?.message ?? 'Could not create ticket', 500);
+  if (error || !ticket) {
+    console.error('[support POST] ticket insert error:', error);
+    return fail(res, error?.message ?? 'Could not create ticket', 500);
+  }
 
-  await supabaseAdmin.from('support_messages').insert({
+  const { error: msgErr } = await supabaseAdmin.from('support_messages').insert({
     ticket_id: ticket.id,
     sender_id: req.user!.id,
     sender_role: req.user!.role,
     message: parsed.data.message,
   });
+
+  if (msgErr) {
+    console.error('[support POST] message insert error:', msgErr);
+    return fail(res, msgErr.message, 500);
+  }
 
   return ok(res, { ticket }, 201);
 });
@@ -118,52 +135,50 @@ router.post('/:id/messages', async (req, res) => {
 
   // Update ticket status: admin reply → in_progress; user reply on resolved → open
   if (isAdmin && ticket.status === 'open') {
-    await supabaseAdmin.from('support_tickets').update({ status: 'in_progress' }).eq('id', ticket.id);
+    await supabaseAdmin
+      .from('support_tickets')
+      .update({ status: 'in_progress' })
+      .eq('id', ticket.id);
   } else if (!isAdmin && ticket.status === 'resolved') {
-    await supabaseAdmin.from('support_tickets').update({ status: 'open' }).eq('id', ticket.id);
+    await supabaseAdmin
+      .from('support_tickets')
+      .update({ status: 'open' })
+      .eq('id', ticket.id);
   }
 
   return ok(res, { message: msg }, 201);
 });
 
 // ADMIN: list all tickets
-router.get(
-  '/admin/all',
-  requireRole('super_admin', 'admin'),
-  async (req, res) => {
-    const status = (req.query.status as string) || 'open';
-    const { from, to, page, limit } = parsePagination(req.query as any);
+router.get('/admin/all', requireRole('super_admin', 'admin'), async (req, res) => {
+  const status = (req.query.status as string) || 'open';
+  const { from, to, page, limit } = parsePagination(req.query as any);
 
-    let q = supabaseAdmin
-      .from('support_tickets')
-      .select('*, user:profiles ( email, full_name )', { count: 'exact' })
-      .order('created_at', { ascending: false })
-      .range(from, to);
+  let q = supabaseAdmin
+    .from('support_tickets')
+    .select('*, user:profiles ( email, full_name )', { count: 'exact' })
+    .order('created_at', { ascending: false })
+    .range(from, to);
 
-    if (status !== 'all') q = q.eq('status', status);
+  if (status !== 'all') q = q.eq('status', status);
 
-    const { data, error, count } = await q;
-    if (error) return fail(res, error.message, 500);
-    return ok(res, { items: data ?? [], page, limit, total: count ?? 0 });
-  }
-);
+  const { data, error, count } = await q;
+  if (error) return fail(res, error.message, 500);
+  return ok(res, { items: data ?? [], page, limit, total: count ?? 0 });
+});
 
 // ADMIN: update ticket status
-router.patch(
-  '/admin/:id/status',
-  requireRole('super_admin', 'admin'),
-  async (req, res) => {
-    const status = req.body?.status;
-    if (!['open','in_progress','resolved','closed'].includes(status)) {
-      return fail(res, 'Invalid status', 400);
-    }
-    const { error } = await supabaseAdmin
-      .from('support_tickets')
-      .update({ status })
-      .eq('id', req.params.id);
-    if (error) return fail(res, error.message, 500);
-    return ok(res, { updated: true });
+router.patch('/admin/:id/status', requireRole('super_admin', 'admin'), async (req, res) => {
+  const status = req.body?.status;
+  if (!['open', 'in_progress', 'resolved', 'closed'].includes(status)) {
+    return fail(res, 'Invalid status', 400);
   }
-);
+  const { error } = await supabaseAdmin
+    .from('support_tickets')
+    .update({ status })
+    .eq('id', req.params.id);
+  if (error) return fail(res, error.message, 500);
+  return ok(res, { updated: true });
+});
 
 export default router;
