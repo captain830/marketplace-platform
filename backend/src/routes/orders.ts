@@ -36,6 +36,7 @@ router.get('/:id', async (req, res) => {
     .select(
       `
       *,
+      payments ( id, status, payment_method, amount, currency, paid_at, failure_reason ),
       vendor_orders (
         id, status, subtotal, delivery_fee, commission_amount, vendor_net,
         tracking_number, tracking_url, accepted_at, shipped_at, delivered_at,

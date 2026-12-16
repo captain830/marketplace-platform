@@ -18,6 +18,8 @@ import cartRoutes from './routes/cart';
 import checkoutRoutes from './routes/checkout';
 import ordersRoutes from './routes/orders';
 import vendorOrdersRoutes from './routes/vendorOrders';
+import paymentsRoutes from './routes/payments';
+import webhooksRoutes from './routes/webhooks';
 
 export function createApp() {
   const app = express();
@@ -25,6 +27,9 @@ export function createApp() {
   app.use(helmet());
   app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
   app.use(compression());
+  app.use('/api/webhooks', express.raw({ type: '*/*', limit: '1mb' }) as any);
+  app.use('/api/payments', paymentsRoutes);
+  app.use('/api/webhooks', webhooksRoutes); 
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser());
