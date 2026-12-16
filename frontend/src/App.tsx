@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import { AuthProvider } from './hooks/useAuth';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
+import AuthCallback from './pages/auth/AuthCallback';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { VendorLayout } from './components/vendor/VendorLayout';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
@@ -22,8 +23,10 @@ import VendorProducts from './pages/vendor/Products';
 import VendorOrdersPage from './pages/vendor/Orders';
 import StoreSettings from './pages/vendor/StoreSettings';
 import VendorSettings from './pages/vendor/Settings';
+import Subscription from './pages/vendor/Subscription';
+import Featured from './pages/vendor/Featured';
 import AdminVendors from './pages/admin/Vendors';
-import AuthCallback from './pages/auth/AuthCallback';
+import AdminRevenue from './pages/admin/Revenue';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -49,7 +52,8 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
-            
+
+            {/* Public marketplace */}
             <Route element={<PublicLayout />}>
               <Route path="/" element={<Home />} />
               <Route path="/products" element={<Products />} />
@@ -62,6 +66,7 @@ export default function App() {
               <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
               <Route path="/orders/:id" element={<ProtectedRoute><OrderDetail /></ProtectedRoute>} />
               <Route path="/vendor/register" element={<ProtectedRoute><RegisterVendor /></ProtectedRoute>} />
+
               <Route
                 path="/admin/vendors"
                 element={
@@ -70,8 +75,17 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/admin/revenue"
+                element={
+                  <ProtectedRoute roles={['admin', 'super_admin']}>
+                    <AdminRevenue />
+                  </ProtectedRoute>
+                }
+              />
             </Route>
 
+            {/* Vendor dashboard */}
             <Route
               element={
                 <ProtectedRoute>
@@ -82,6 +96,8 @@ export default function App() {
               <Route path="/vendor" element={<VendorOverview />} />
               <Route path="/vendor/orders" element={<VendorOrdersPage />} />
               <Route path="/vendor/products" element={<VendorProducts />} />
+              <Route path="/vendor/subscription" element={<Subscription />} />
+              <Route path="/vendor/featured" element={<Featured />} />
               <Route path="/vendor/store" element={<StoreSettings />} />
               <Route path="/vendor/settings" element={<VendorSettings />} />
             </Route>

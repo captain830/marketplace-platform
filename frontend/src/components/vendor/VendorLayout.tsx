@@ -1,10 +1,21 @@
 import { NavLink, Outlet, Link } from 'react-router-dom';
-import { LayoutDashboard, Package, Store, Settings, ArrowLeft, ClipboardList } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Package,
+  Store,
+  Settings,
+  ArrowLeft,
+  ClipboardList,
+  Crown,
+  Star,
+} from 'lucide-react';
 
 const navItems = [
   { to: '/vendor', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/vendor/orders', label: 'Orders', icon: ClipboardList },
   { to: '/vendor/products', label: 'Products', icon: Package },
+  { to: '/vendor/subscription', label: 'Subscription', icon: Crown },
+  { to: '/vendor/featured', label: 'Featured', icon: Star },
   { to: '/vendor/store', label: 'Store', icon: Store },
   { to: '/vendor/settings', label: 'Settings', icon: Settings },
 ];
