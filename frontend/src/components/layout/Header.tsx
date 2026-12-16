@@ -1,9 +1,10 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { Search, Heart, User, LogOut, Menu, X, ShoppingCart } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../hooks/useAuth';
 import { getCategories } from '../../api/marketplace';
+import { getCart } from '../../api/cart';
 
 export function Header() {
   const { user, logout } = useAuth();
@@ -17,6 +18,14 @@ export function Header() {
     queryFn: getCategories,
     staleTime: 5 * 60 * 1000,
   });
+
+  const { data: cart } = useQuery({
+    queryKey: ['cart'],
+    queryFn: getCart,
+    enabled: !!user,
+  });
+
+  const cartCount = cart?.items?.reduce((sum, it) => sum + it.quantity, 0) ?? 0;
 
   function onSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -65,10 +74,15 @@ export function Header() {
 
           <Link
             to="/cart"
-            className="text-foreground hover:text-primary"
-            aria-label="Cart"
+            className="text-foreground hover:text-primary relative"
+            aria-label={`Cart (${cartCount} items)`}
           >
             <ShoppingCart size={20} />
+            {cartCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 text-[10px] font-bold bg-destructive text-destructive-foreground rounded-full flex items-center justify-center">
+                {cartCount > 99 ? '99+' : cartCount}
+              </span>
+            )}
           </Link>
 
           {user ? (
