@@ -191,12 +191,15 @@ router.get('/:orderId/status', async (req, res) => {
           .eq('id', payment.id);
 
         await supabaseAdmin
-          .from('orders')
-          .update({ status: 'paid' })
-          .eq('id', payment.order_id);
+  .from('orders')
+  .update({ status: 'paid' })
+  .eq('id', payment.order_id);
 
-        payment.status = 'successful';
-        payment.paid_at = verified.paidAt ?? new Date().toISOString();
+// NEW: settle vendor earnings into their wallets
+await supabaseAdmin.rpc('settle_vendor_earnings', { p_order_id: payment.order_id });
+
+payment.status = 'successful';
+payment.paid_at = verified.paidAt ?? new Date().toISOString();
       } else if (verified.status === 'failed' || verified.status === 'cancelled') {
         await supabaseAdmin
           .from('payments')

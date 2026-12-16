@@ -8,12 +8,14 @@ import {
   ClipboardList,
   Crown,
   Star,
+  Wallet,
 } from 'lucide-react';
 
 const navItems = [
   { to: '/vendor', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/vendor/orders', label: 'Orders', icon: ClipboardList },
   { to: '/vendor/products', label: 'Products', icon: Package },
+  { to: '/vendor/wallet', label: 'Wallet', icon: Wallet },
   { to: '/vendor/subscription', label: 'Subscription', icon: Crown },
   { to: '/vendor/featured', label: 'Featured', icon: Star },
   { to: '/vendor/store', label: 'Store', icon: Store },

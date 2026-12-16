@@ -155,16 +155,20 @@ router.post('/intasend', async (req, res) => {
   });
 
   if (nextStatus === 'successful') {
-    await supabaseAdmin
-      .from('orders')
-      .update({ status: 'paid' })
-      .eq('id', payment.order_id);
+  await supabaseAdmin
+    .from('orders')
+    .update({ status: 'paid' })
+    .eq('id', payment.order_id);
 
-    await supabaseAdmin.from('order_status_history').insert({
-      order_id: payment.order_id,
-      status: 'paid',
-      note: `Payment confirmed via ${payment.provider}`,
-    });
+  // NEW: settle vendor earnings
+  await supabaseAdmin.rpc('settle_vendor_earnings', { p_order_id: payment.order_id });
+
+  await supabaseAdmin.from('order_status_history').insert({
+    order_id: payment.order_id,
+    status: 'paid',
+    note: `Payment confirmed via ${payment.provider}`,
+  });
+
   } else if (nextStatus === 'failed' || nextStatus === 'cancelled') {
     await supabaseAdmin
       .from('payments')

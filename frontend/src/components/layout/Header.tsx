@@ -134,23 +134,30 @@ export function Header() {
                   </Link>
 
                   {['admin', 'super_admin'].includes(user.role) && (
-                    <>
-                      <Link
-                        to="/admin/vendors"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="block px-3 py-2 text-sm hover:bg-muted"
-                      >
-                        Admin · Vendors
-                      </Link>
-                      <Link
-                        to="/admin/revenue"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="block px-3 py-2 text-sm hover:bg-muted"
-                      >
-                        Admin · Revenue
-                      </Link>
-                    </>
-                  )}
+  <>
+    <Link
+      to="/admin/vendors"
+      onClick={() => setUserMenuOpen(false)}
+      className="block px-3 py-2 text-sm hover:bg-muted"
+    >
+      Admin · Vendors
+    </Link>
+    <Link
+      to="/admin/revenue"
+      onClick={() => setUserMenuOpen(false)}
+      className="block px-3 py-2 text-sm hover:bg-muted"
+    >
+      Admin · Revenue
+    </Link>
+    <Link
+      to="/admin/payouts"
+      onClick={() => setUserMenuOpen(false)}
+      className="block px-3 py-2 text-sm hover:bg-muted"
+    >
+      Admin · Payouts
+    </Link>
+  </>
+)}
 
                   <button
                     onClick={async () => {

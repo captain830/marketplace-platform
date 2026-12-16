@@ -21,6 +21,7 @@ import vendorOrdersRoutes from './routes/vendorOrders';
 import paymentsRoutes from './routes/payments';
 import webhooksRoutes from './routes/webhooks';
 import revenueRoutes from './routes/revenue';
+import walletRoutes from './routes/wallet';
 
 export function createApp() {
   const app = express();
@@ -31,6 +32,7 @@ export function createApp() {
   app.use('/api/webhooks', express.raw({ type: '*/*', limit: '1mb' }) as any);
   app.use('/api/payments', paymentsRoutes);
   app.use('/api/revenue', revenueRoutes);
+  app.use('/api/wallet', walletRoutes);
   app.use('/api/webhooks', webhooksRoutes); 
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));

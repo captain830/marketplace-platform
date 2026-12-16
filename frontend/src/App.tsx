@@ -25,8 +25,10 @@ import StoreSettings from './pages/vendor/StoreSettings';
 import VendorSettings from './pages/vendor/Settings';
 import Subscription from './pages/vendor/Subscription';
 import Featured from './pages/vendor/Featured';
+import WalletPage from './pages/vendor/Wallet';
 import AdminVendors from './pages/admin/Vendors';
 import AdminRevenue from './pages/admin/Revenue';
+import AdminPayouts from './pages/admin/Payouts';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -53,7 +55,6 @@ export default function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
 
-            {/* Public marketplace */}
             <Route element={<PublicLayout />}>
               <Route path="/" element={<Home />} />
               <Route path="/products" element={<Products />} />
@@ -83,9 +84,16 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/admin/payouts"
+                element={
+                  <ProtectedRoute roles={['admin', 'super_admin']}>
+                    <AdminPayouts />
+                  </ProtectedRoute>
+                }
+              />
             </Route>
 
-            {/* Vendor dashboard */}
             <Route
               element={
                 <ProtectedRoute>
@@ -96,6 +104,7 @@ export default function App() {
               <Route path="/vendor" element={<VendorOverview />} />
               <Route path="/vendor/orders" element={<VendorOrdersPage />} />
               <Route path="/vendor/products" element={<VendorProducts />} />
+              <Route path="/vendor/wallet" element={<WalletPage />} />
               <Route path="/vendor/subscription" element={<Subscription />} />
               <Route path="/vendor/featured" element={<Featured />} />
               <Route path="/vendor/store" element={<StoreSettings />} />

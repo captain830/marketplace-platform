@@ -101,6 +101,12 @@ router.patch('/:id/status', async (req, res) => {
     changed_by: req.user!.id,
   });
 
+  if (parsed.data.status === 'delivered') {
+  await supabaseAdmin.rpc('release_vendor_pending_earnings', {
+    p_vendor_order_id: vo.id,
+  });
+}
+
   return ok(res, { updated: true });
 });
 
