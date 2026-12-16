@@ -7,23 +7,26 @@ export default function AuthCallback() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    (async () => {
-      try {
-        const { data: { session }, error } = await supabase.auth.getSession();
-        if (error) throw error;
-        if (!session) {
-          await new Promise((r) => setTimeout(r, 500));
-          const second = await supabase.auth.getSession();
-          if (!second.data.session) {
-            navigate('/login', { replace: true });
-            return;
-          }
-        }
+    // Listen for the SIGNED_IN event — Supabase fires this once it has
+    // processed the OAuth tokens and the session is ready.
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session) {
         navigate('/', { replace: true });
-      } catch {
-        navigate('/login', { replace: true });
       }
-    })();
+    });
+
+    // Fallback: if already signed in (e.g. page reloaded), go home
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) navigate('/', { replace: true });
+    });
+
+    // Safety timeout — if nothing happens in 10s, send back to login
+    const timeout = setTimeout(() => navigate('/login', { replace: true }), 10000);
+
+    return () => {
+      sub.subscription.unsubscribe();
+      clearTimeout(timeout);
+    };
   }, [navigate]);
 
   return (
