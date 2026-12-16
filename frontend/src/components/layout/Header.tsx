@@ -224,6 +224,15 @@ export function Header() {
 
                   {['admin', 'super_admin'].includes(user.role) && (
                     <>
+                      <Link to="/admin" onClick={() => setUserMenuOpen(false)} className="block px-3 py-2 text-sm hover:bg-muted">
+                        Admin · Dashboard
+                      </Link>
+                      <Link to="/admin/users" onClick={() => setUserMenuOpen(false)} className="block px-3 py-2 text-sm hover:bg-muted">
+                        Admin · Users
+                      </Link>
+                      <Link to="/admin/settings" onClick={() => setUserMenuOpen(false)} className="block px-3 py-2 text-sm hover:bg-muted">
+                        Admin · Settings
+                      </Link>
                       <Link
                         to="/admin/vendors"
                         onClick={() => setUserMenuOpen(false)}

@@ -26,15 +26,19 @@ import RegisterVendor from './pages/vendor/RegisterVendor';
 import VendorOverview from './pages/vendor/Overview';
 import VendorProducts from './pages/vendor/Products';
 import VendorOrdersPage from './pages/vendor/Orders';
+import VendorAnalytics from './pages/vendor/Analytics';
 import StoreSettings from './pages/vendor/StoreSettings';
 import VendorSettings from './pages/vendor/Settings';
 import Subscription from './pages/vendor/Subscription';
 import Featured from './pages/vendor/Featured';
 import WalletPage from './pages/vendor/Wallet';
+import AdminDashboard from './pages/admin/Dashboard';
 import AdminVendors from './pages/admin/Vendors';
 import AdminRevenue from './pages/admin/Revenue';
 import AdminPayouts from './pages/admin/Payouts';
 import AdminTickets from './pages/admin/Tickets';
+import AdminUsers from './pages/admin/Users';
+import AdminSettings from './pages/admin/Settings';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -57,7 +61,7 @@ export default function App() {
         <Toaster position="top-right" richColors closeButton />
         <AuthProvider>
           <Routes>
-            {/* Auth pages (no layout, no protection) */}
+            {/* Auth pages */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
@@ -81,6 +85,15 @@ export default function App() {
               <Route path="/support/:id" element={<ProtectedRoute><TicketDetail /></ProtectedRoute>} />
               <Route path="/vendor/register" element={<ProtectedRoute><RegisterVendor /></ProtectedRoute>} />
 
+              {/* Admin */}
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute roles={['admin', 'super_admin']}>
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/admin/vendors"
                 element={
@@ -113,6 +126,22 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/admin/users"
+                element={
+                  <ProtectedRoute roles={['admin', 'super_admin']}>
+                    <AdminUsers />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/settings"
+                element={
+                  <ProtectedRoute roles={['admin', 'super_admin']}>
+                    <AdminSettings />
+                  </ProtectedRoute>
+                }
+              />
             </Route>
 
             {/* Vendor dashboard */}
@@ -124,6 +153,7 @@ export default function App() {
               }
             >
               <Route path="/vendor" element={<VendorOverview />} />
+              <Route path="/vendor/analytics" element={<VendorAnalytics />} />
               <Route path="/vendor/orders" element={<VendorOrdersPage />} />
               <Route path="/vendor/products" element={<VendorProducts />} />
               <Route path="/vendor/wallet" element={<WalletPage />} />

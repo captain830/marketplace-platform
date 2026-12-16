@@ -355,7 +355,7 @@ const removeWishMut = useMutation({
         </div>
       </div>
 
-            {related.length > 0 && (
+              {related.length > 0 && (
         <section className="mt-16">
           <h2 className="text-xl font-bold mb-4">Related products</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
