@@ -51,7 +51,9 @@ router.get('/', async (req, res) => {
 
 // PATCH /api/vendor/orders/:id/status — vendor updates fulfillment status
 const statusSchema = z.object({
-  status: z.enum(['accepted', 'processing', 'shipped', 'delivered', 'cancelled']),
+  status: z
+    .enum(['accepted', 'processing', 'shipped', 'delivered', 'cancelled'])
+    .optional(),
   tracking_number: z.string().max(120).optional().or(z.literal('')),
   tracking_url: z.string().url().optional().or(z.literal('')),
   note: z.string().max(500).optional().or(z.literal('')),
@@ -72,18 +74,22 @@ router.patch('/:id/status', async (req, res) => {
     .eq('id', req.params.id)
     .maybeSingle();
 
-  if (!vo || vo.vendor_id !== vendor.id) {
-    return fail(res, 'Order not found', 404);
-  }
+  if (!vo || vo.vendor_id !== vendor.id) return fail(res, 'Order not found', 404);
 
-  const update: Record<string, unknown> = { status: parsed.data.status };
+  const update: Record<string, unknown> = {};
+  if (parsed.data.status) update.status = parsed.data.status;
   if (parsed.data.tracking_number) update.tracking_number = parsed.data.tracking_number;
   if (parsed.data.tracking_url) update.tracking_url = parsed.data.tracking_url;
 
+  // Timestamps
   const now = new Date().toISOString();
-  if (parsed.data.status === 'accepted' && !('accepted_at' in update)) update.accepted_at = now;
+  if (parsed.data.status === 'accepted' && !update.accepted_at) update.accepted_at = now;
   if (parsed.data.status === 'shipped') update.shipped_at = now;
   if (parsed.data.status === 'delivered') update.delivered_at = now;
+
+  if (Object.keys(update).length === 0) {
+    return fail(res, 'Nothing to update', 400);
+  }
 
   const { error } = await supabaseAdmin
     .from('vendor_orders')
@@ -92,20 +98,19 @@ router.patch('/:id/status', async (req, res) => {
 
   if (error) return fail(res, error.message, 500);
 
-  // Log history
   await supabaseAdmin.from('order_status_history').insert({
     order_id: vo.order_id,
     vendor_order_id: vo.id,
-    status: parsed.data.status,
+    status: parsed.data.status || vo.status,
     note: parsed.data.note || null,
     changed_by: req.user!.id,
   });
 
   if (parsed.data.status === 'delivered') {
-  await supabaseAdmin.rpc('release_vendor_pending_earnings', {
-    p_vendor_order_id: vo.id,
-  });
-}
+    await supabaseAdmin.rpc('release_vendor_pending_earnings', {
+      p_vendor_order_id: vo.id,
+    });
+  }
 
   return ok(res, { updated: true });
 });

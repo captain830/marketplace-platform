@@ -22,6 +22,7 @@ import { ProductCard } from '../../components/shared/ProductCard';
 import { useAuth } from '../../hooks/useAuth';
 import { addToCart } from '../../api/cart';
 import { ProductReviews } from '../../components/shared/ProductReviews';
+import { usePageTitle } from '../../hooks/usePageTitle';
 
 export default function ProductDetails() {
   const { slug } = useParams<{ slug: string }>();
@@ -38,6 +39,9 @@ export default function ProductDetails() {
     enabled: !!slug,
   });
 
+  // ✅ Rules of Hooks: must be called unconditionally, at the top
+  usePageTitle(data?.product.name);
+
   const wishlistQ = useQuery({
     queryKey: ['wishlist'],
     queryFn: getWishlist,
@@ -48,49 +52,49 @@ export default function ProductDetails() {
     wishlistQ.data?.some((w) => w.product_id === data?.product.id) ?? false;
 
   const addToCartMut = useMutation({
-  mutationFn: () => addToCart(data!.product.id, quantity),
-  onMutate: async () => {
-    await qc.cancelQueries({ queryKey: ['cart'] });
-    const prev = qc.getQueryData(['cart']);
-    if (data?.product) {
-      const { optimisticAddToCartCache } = await import('../../api/cart');
-      optimisticAddToCartCache(
-        qc,
-        {
-          id: data.product.id,
-          name: data.product.name,
-          slug: data.product.slug,
-          price: data.product.price,
-          compare_at_price: data.product.compare_at_price,
-          currency: data.product.currency,
-          stock: data.product.stock,
-          is_active: true,
-          store: data.product.store
-            ? {
-                id: data.product.store.id,
-                name: data.product.store.name,
-                slug: data.product.store.slug,
-                status: data.product.store.status,
-                vendor_id: '',
-              }
-            : null,
-          primary_image: data.product.images[0] ?? null,
-        },
-        quantity
-      );
-    }
-    return { prev };
-  },
-  onSuccess: () => {
-    toast.success(`Added to cart: ${data!.product.name}`, {
-      action: { label: 'View cart', onClick: () => navigate('/cart') },
-    });
-  },
-  onError: (e: Error, _v, ctx) => {
-    if (ctx?.prev) qc.setQueryData(['cart'], ctx.prev);
-    toast.error(e.message || 'Could not add to cart');
-  },
-});
+    mutationFn: () => addToCart(data!.product.id, quantity),
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: ['cart'] });
+      const prev = qc.getQueryData(['cart']);
+      if (data?.product) {
+        const { optimisticAddToCartCache } = await import('../../api/cart');
+        optimisticAddToCartCache(
+          qc,
+          {
+            id: data.product.id,
+            name: data.product.name,
+            slug: data.product.slug,
+            price: data.product.price,
+            compare_at_price: data.product.compare_at_price,
+            currency: data.product.currency,
+            stock: data.product.stock,
+            is_active: true,
+            store: data.product.store
+              ? {
+                  id: data.product.store.id,
+                  name: data.product.store.name,
+                  slug: data.product.store.slug,
+                  status: data.product.store.status,
+                  vendor_id: '',
+                }
+              : null,
+            primary_image: data.product.images[0] ?? null,
+          },
+          quantity
+        );
+      }
+      return { prev };
+    },
+    onSuccess: () => {
+      toast.success(`Added to cart: ${data!.product.name}`, {
+        action: { label: 'View cart', onClick: () => navigate('/cart') },
+      });
+    },
+    onError: (e: Error, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['cart'], ctx.prev);
+      toast.error(e.message || 'Could not add to cart');
+    },
+  });
 
   function buyNow() {
     addToCartMut.mutate(undefined, {
@@ -99,44 +103,44 @@ export default function ProductDetails() {
   }
 
   const addWishMut = useMutation({
-  mutationFn: () => addToWishlist(data!.product.id),
-  onMutate: async () => {
-    await qc.cancelQueries({ queryKey: ['wishlist'] });
-    const prev = qc.getQueryData<any[]>(['wishlist']);
-    qc.setQueryData<any[]>(['wishlist'], (old) => [
-      ...(old ?? []),
-      {
-        id: `temp-${data!.product.id}`,
-        product_id: data!.product.id,
-        created_at: new Date().toISOString(),
-        product: data!.product,
-      },
-    ]);
-    return { prev };
-  },
-  onError: (e: Error, _v, ctx) => {
-    if (ctx?.prev) qc.setQueryData(['wishlist'], ctx.prev);
-    toast.error(e.message || 'Could not add to wishlist');
-  },
-  onSuccess: () => toast.success('Added to wishlist'),
-});
+    mutationFn: () => addToWishlist(data!.product.id),
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: ['wishlist'] });
+      const prev = qc.getQueryData<any[]>(['wishlist']);
+      qc.setQueryData<any[]>(['wishlist'], (old) => [
+        ...(old ?? []),
+        {
+          id: `temp-${data!.product.id}`,
+          product_id: data!.product.id,
+          created_at: new Date().toISOString(),
+          product: data!.product,
+        },
+      ]);
+      return { prev };
+    },
+    onError: (e: Error, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['wishlist'], ctx.prev);
+      toast.error(e.message || 'Could not add to wishlist');
+    },
+    onSuccess: () => toast.success('Added to wishlist'),
+  });
 
-const removeWishMut = useMutation({
-  mutationFn: () => removeFromWishlist(data!.product.id),
-  onMutate: async () => {
-    await qc.cancelQueries({ queryKey: ['wishlist'] });
-    const prev = qc.getQueryData<any[]>(['wishlist']);
-    qc.setQueryData<any[]>(['wishlist'], (old) =>
-      (old ?? []).filter((w) => w.product_id !== data!.product.id)
-    );
-    return { prev };
-  },
-  onError: (e: Error, _v, ctx) => {
-    if (ctx?.prev) qc.setQueryData(['wishlist'], ctx.prev);
-    toast.error(e.message || 'Could not remove from wishlist');
-  },
-  onSuccess: () => toast.success('Removed from wishlist'),
-});
+  const removeWishMut = useMutation({
+    mutationFn: () => removeFromWishlist(data!.product.id),
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: ['wishlist'] });
+      const prev = qc.getQueryData<any[]>(['wishlist']);
+      qc.setQueryData<any[]>(['wishlist'], (old) =>
+        (old ?? []).filter((w) => w.product_id !== data!.product.id)
+      );
+      return { prev };
+    },
+    onError: (e: Error, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['wishlist'], ctx.prev);
+      toast.error(e.message || 'Could not remove from wishlist');
+    },
+    onSuccess: () => toast.success('Removed from wishlist'),
+  });
 
   if (isLoading) {
     return (
@@ -355,7 +359,7 @@ const removeWishMut = useMutation({
         </div>
       </div>
 
-              {related.length > 0 && (
+      {related.length > 0 && (
         <section className="mt-16">
           <h2 className="text-xl font-bold mb-4">Related products</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

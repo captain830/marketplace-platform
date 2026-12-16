@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Store as StoreIcon } from 'lucide-react';
 import { getStoreBySlug } from '../../api/marketplace';
 import { ProductCard } from '../../components/shared/ProductCard';
+import { usePageTitle } from '../../hooks/usePageTitle';
 
 export default function StorePage() {
   const { slug } = useParams<{ slug: string }>();
@@ -12,6 +13,9 @@ export default function StorePage() {
     queryFn: () => getStoreBySlug(slug!),
     enabled: !!slug,
   });
+
+  // ✅ Rules of Hooks: call unconditionally at the top
+  usePageTitle(data?.store.name);
 
   if (isLoading) {
     return (
@@ -36,7 +40,6 @@ export default function StorePage() {
 
   return (
     <div>
-      {/* Banner */}
       <div className="relative h-40 md:h-56 bg-gradient-to-br from-primary to-accent overflow-hidden">
         {store.banner_url && (
           <img

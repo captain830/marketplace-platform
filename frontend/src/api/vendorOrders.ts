@@ -46,7 +46,7 @@ export const getVendorOrders = async (): Promise<VendorOrder[]> => {
 export const updateVendorOrderStatus = (
   id: string,
   payload: {
-    status: 'accepted' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+    status?: 'accepted' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
     tracking_number?: string;
     tracking_url?: string;
     note?: string;

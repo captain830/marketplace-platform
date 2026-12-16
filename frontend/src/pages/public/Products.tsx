@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Filter, X } from 'lucide-react';
 import { getCategories, getProducts } from '../../api/marketplace';
 import { ProductCard } from '../../components/shared/ProductCard';
+import { usePageTitle } from '../../hooks/usePageTitle';
 
 export default function Products() {
   const [params, setParams] = useSearchParams();
@@ -57,7 +58,9 @@ export default function Products() {
     if (q) next.set('q', q);
     setParams(next);
   }
-
+usePageTitle(
+  q ? `Search: ${q}` : category ? `Category: ${category}` : 'Products'
+);
   const totalPages = data ? Math.ceil(data.total / data.limit) : 0;
   const hasActiveFilters = Boolean(category || inStock || minPrice || maxPrice);
 
