@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, ShieldCheck, Truck, Sparkles, Store, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Sparkles, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { GoogleButton } from '../../components/auth/GoogleButton';
 
 export default function Register() {
   const { register } = useAuth();
@@ -213,11 +214,19 @@ export default function Register() {
             </button>
           </form>
 
-          <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-            <div className="flex-1 h-px bg-border" />
-            <span>Already have an account?</span>
-            <div className="flex-1 h-px bg-border" />
-          </div>
+         <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+  <div className="flex-1 h-px bg-border" />
+  <span>or</span>
+  <div className="flex-1 h-px bg-border" />
+</div>
+
+<GoogleButton label="Sign up with Google" />
+
+<div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+  <div className="flex-1 h-px bg-border" />
+  <span>Already have an account?</span>
+  <div className="flex-1 h-px bg-border" />
+</div>
 
           <Link
             to="/login"

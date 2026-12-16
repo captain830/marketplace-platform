@@ -106,3 +106,4 @@ See \`docs/\` for full setup guides.
   }
 }
 "@ | Out-File -FilePath "package.json" -Encoding utf8
+.env*

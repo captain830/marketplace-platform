@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, Loader2, ShieldCheck, Truck, Sparkles, Store } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { GoogleButton } from '../../components/auth/GoogleButton';
 
 export default function Login() {
   const { login } = useAuth();
@@ -156,12 +157,20 @@ export default function Login() {
               {loading ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
+          
+          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+  <div className="flex-1 h-px bg-border" />
+  <span>or</span>
+  <div className="flex-1 h-px bg-border" />
+</div>
 
-          <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-            <div className="flex-1 h-px bg-border" />
-            <span>New to Marketplace?</span>
-            <div className="flex-1 h-px bg-border" />
-          </div>
+<GoogleButton label="Sign in with Google" />
+
+<div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+  <div className="flex-1 h-px bg-border" />
+  <span>New to Marketplace?</span>
+  <div className="flex-1 h-px bg-border" />
+</div>
 
           <Link
             to="/register"

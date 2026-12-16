@@ -23,6 +23,7 @@ import VendorOrdersPage from './pages/vendor/Orders';
 import StoreSettings from './pages/vendor/StoreSettings';
 import VendorSettings from './pages/vendor/Settings';
 import AdminVendors from './pages/admin/Vendors';
+import AuthCallback from './pages/auth/AuthCallback';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,7 +48,8 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            
             <Route element={<PublicLayout />}>
               <Route path="/" element={<Home />} />
               <Route path="/products" element={<Products />} />
