@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../config/supabase';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireRole } from '../middleware/auth';
 import { ok, fail } from '../utils/http';
 import { uniqueSlug } from '../utils/slug';
+import { STORAGE_BUCKETS, ensureBucketExists } from '../config/storage';
 
 const router = Router();
 router.use(requireAuth);
@@ -182,5 +183,83 @@ router.patch('/settings', async (req, res) => {
   if (error) return fail(res, error.message, 500);
   return ok(res, { settings: data });
 });
+
+// GET /api/vendor/documents
+router.get('/documents', async (req, res) => {
+  const { data: vendor } = await supabaseAdmin
+    .from('vendors')
+    .select('id')
+    .eq('user_id', req.user!.id)
+    .maybeSingle();
+
+  if (!vendor) return fail(res, 'No vendor', 404);
+
+  const { data, error } = await supabaseAdmin
+    .from('vendor_documents')
+    .select('*')
+    .eq('vendor_id', vendor.id)
+    .order('uploaded_at', { ascending: false });
+
+  if (error) return fail(res, error.message, 500);
+  return ok(res, data ?? []);
+});
+
+const docSchema = z.object({
+  doc_type: z.enum(['national_id', 'business_registration', 'kra_pin', 'other']),
+  file_url: z.string().url(),
+  file_name: z.string().max(200).optional(),
+});
+
+router.post('/documents', async (req, res) => {
+  const parsed = docSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, JSON.stringify(parsed.error.flatten().fieldErrors), 400);
+
+  const { data: vendor } = await supabaseAdmin
+    .from('vendors')
+    .select('id')
+    .eq('user_id', req.user!.id)
+    .maybeSingle();
+
+  if (!vendor) return fail(res, 'No vendor', 404);
+
+  const { data, error } = await supabaseAdmin
+    .from('vendor_documents')
+    .insert({
+      vendor_id: vendor.id,
+      doc_type: parsed.data.doc_type,
+      file_url: parsed.data.file_url,
+      file_name: parsed.data.file_name ?? null,
+      status: 'pending',
+    })
+    .select('*')
+    .single();
+
+  if (error) return fail(res, error.message, 500);
+  return ok(res, { document: data }, 201);
+});
+
+// ADMIN: review document
+router.post(
+  '/admin/documents/:id/review',
+  requireRole('super_admin', 'admin'),
+  async (req, res) => {
+    const { status, review_notes } = req.body ?? {};
+    if (!['approved', 'rejected'].includes(status)) {
+      return fail(res, 'Invalid status', 400);
+    }
+
+    const { error } = await supabaseAdmin
+      .from('vendor_documents')
+      .update({
+        status,
+        review_notes: review_notes ?? null,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq('id', req.params.id);
+
+    if (error) return fail(res, error.message, 500);
+    return ok(res, { reviewed: true });
+  }
+);
 
 export default router;

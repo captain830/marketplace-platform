@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { getCart } from '../../api/cart';
 import { submitCheckout } from '../../api/orders';
+import { initiatePayment } from '../../api/payments';
 import { useAuth } from '../../hooks/useAuth';
 
 export default function Checkout() {
@@ -22,16 +23,9 @@ export default function Checkout() {
     delivery_notes: '',
   });
 
-  const checkoutMut = useMutation({
-    mutationFn: () => submitCheckout(form),
-    onSuccess: (order) => {
-      qc.invalidateQueries({ queryKey: ['cart'] });
-      qc.invalidateQueries({ queryKey: ['orders'] });
-      toast.success(`Order ${order.order_number} placed`);
-      navigate(`/orders/${order.id}`);
-    },
-    onError: (e: Error) => toast.error(e.message || 'Checkout failed'),
-  });
+  const [paymentMethod, setPaymentMethod] = useState<'mpesa' | 'card'>('mpesa');
+  const [mpesaPhone, setMpesaPhone] = useState('');
+  const [paying, setPaying] = useState(false);
 
   if (isLoading) {
     return (
@@ -50,9 +44,27 @@ export default function Checkout() {
     );
   }
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    checkoutMut.mutate();
+    setPaying(true);
+    try {
+      const order = await submitCheckout(form);
+      qc.invalidateQueries({ queryKey: ['cart'] });
+      qc.invalidateQueries({ queryKey: ['orders'] });
+
+      const payRes = await initiatePayment(
+        order.id,
+        paymentMethod,
+        paymentMethod === 'mpesa' ? mpesaPhone || form.customer_phone : undefined
+      );
+
+      toast.success(payRes.data.message || 'Payment initiated');
+      navigate(`/orders/${order.id}/pending`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Checkout failed');
+    } finally {
+      setPaying(false);
+    }
   }
 
   return (
@@ -168,16 +180,57 @@ export default function Checkout() {
               <span className="text-muted-foreground">Delivery</span>
               <span className="text-muted-foreground text-xs">Calculated at order</span>
             </div>
+
+            <div className="border border-border rounded-md p-3 space-y-3">
+              <label className="text-sm font-medium block">Payment method</label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('mpesa')}
+                  className={`flex-1 text-sm py-2 rounded-md border ${
+                    paymentMethod === 'mpesa'
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'border-border'
+                  }`}
+                >
+                  M-Pesa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('card')}
+                  className={`flex-1 text-sm py-2 rounded-md border ${
+                    paymentMethod === 'card'
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'border-border'
+                  }`}
+                >
+                  Card
+                </button>
+              </div>
+              {paymentMethod === 'mpesa' && (
+                <div>
+                  <label className="text-sm font-medium block mb-1">M-Pesa phone number</label>
+                  <input
+                    value={mpesaPhone}
+                    onChange={(e) => setMpesaPhone(e.target.value)}
+                    placeholder="2547XXXXXXXX"
+                    className="w-full border border-border rounded-md px-3 py-2 bg-background text-sm"
+                  />
+                </div>
+              )}
+            </div>
+
             <button
               type="submit"
-              disabled={checkoutMut.isPending}
+              disabled={paying}
               className="w-full inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground py-2.5 rounded-md font-medium hover:opacity-90 disabled:opacity-60"
             >
-              {checkoutMut.isPending && <Loader2 size={14} className="animate-spin" />}
-              {checkoutMut.isPending ? 'Placing order...' : 'Place order'}
+              {paying && <Loader2 size={14} className="animate-spin" />}
+              {paying ? 'Initiating payment...' : 'Place order & pay'}
             </button>
+
             <p className="text-xs text-muted-foreground flex items-center gap-1">
-              <ShieldCheck size={12} /> Payments integration arrives in Phase 5
+              <ShieldCheck size={12} /> Secure checkout · M-Pesa STK push
             </p>
           </div>
         </div>

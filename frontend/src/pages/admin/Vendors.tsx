@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   adminListVendors,
   adminApproveVendor,
@@ -7,6 +8,13 @@ import {
   adminSuspendVendor,
 } from '../../api/vendor';
 import type { AdminVendor } from '../../api/vendor';
+
+const STATUS_COLORS: Record<string, string> = {
+  pending: 'bg-warning/10 text-warning',
+  approved: 'bg-success/10 text-success',
+  rejected: 'bg-destructive/10 text-destructive',
+  suspended: 'bg-destructive/10 text-destructive',
+};
 
 export default function AdminVendors() {
   const qc = useQueryClient();
@@ -21,26 +29,39 @@ export default function AdminVendors() {
 
   const approveMut = useMutation({
     mutationFn: adminApproveVendor,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['adminVendors'] }),
-  });
-  const rejectMut = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) => adminRejectVendor(id, reason),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['adminVendors'] });
+      toast.success('Vendor approved');
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const rejectMut = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      adminRejectVendor(id, reason),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['adminVendors'] });
+      toast.success('Vendor rejected');
       setRejecting(null);
       setReason('');
     },
+    onError: (e: Error) => toast.error(e.message),
   });
+
   const suspendMut = useMutation({
     mutationFn: (id: string) => adminSuspendVendor(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['adminVendors'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['adminVendors'] });
+      toast.success('Vendor suspended');
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   return (
     <div className="container py-6">
       <h1 className="text-2xl font-bold mb-4">Vendor applications</h1>
 
-      <div className="flex gap-2 mb-4">
+      <div className="flex gap-2 mb-4 flex-wrap">
         {(['pending', 'approved', 'rejected', 'suspended', 'all'] as const).map((s) => (
           <button
             key={s}
@@ -81,6 +102,13 @@ export default function AdminVendors() {
                   <div className="text-xs text-muted-foreground mt-1">
                     Applied {new Date(v.created_at).toLocaleDateString()}
                   </div>
+                  <span
+                    className={`inline-block mt-2 text-xs px-2 py-0.5 rounded-full ${
+                      STATUS_COLORS[v.status] ?? ''
+                    }`}
+                  >
+                    {v.status}
+                  </span>
                 </div>
 
                 <div className="flex gap-2">
@@ -121,8 +149,41 @@ export default function AdminVendors() {
               </div>
 
               {v.rejection_reason && (
-                <div className="mt-2 text-xs text-destructive">
-                  Reason: {v.rejection_reason}
+                <div className="mt-2 text-xs text-destructive">Reason: {v.rejection_reason}</div>
+              )}
+
+              {/* KYC Documents review */}
+              {v.documents && v.documents.length > 0 && (
+                <div className="mt-3 pt-3 border-t border-border">
+                  <div className="text-xs font-medium mb-2">KYC Documents</div>
+                  <div className="space-y-1">
+                    {v.documents.map((d: any) => (
+                      <div
+                        key={d.id}
+                        className="flex items-center justify-between text-xs py-1"
+                      >
+                        <a
+                          href={d.file_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary hover:underline capitalize"
+                        >
+                          {d.doc_type.replace('_', ' ')}
+                        </a>
+                        <span
+                          className={`px-2 py-0.5 rounded-full ${
+                            d.status === 'approved'
+                              ? 'bg-success/10 text-success'
+                              : d.status === 'rejected'
+                              ? 'bg-destructive/10 text-destructive'
+                              : 'bg-warning/10 text-warning'
+                          }`}
+                        >
+                          {d.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

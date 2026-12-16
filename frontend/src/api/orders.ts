@@ -83,3 +83,9 @@ export const submitCheckout = async (payload: CheckoutPayload) => {
   });
   return res.data.order;
 };
+
+export const requestRefund = (payload: { order_id: string; amount: number; reason: string }) =>
+  apiFetch('/refunds', { method: 'POST', body: JSON.stringify(payload) });
+
+export const openDispute = (payload: { order_id: string; reason: string; description: string }) =>
+  apiFetch('/disputes', { method: 'POST', body: JSON.stringify(payload) });

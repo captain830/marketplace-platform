@@ -28,6 +28,8 @@ import supportRoutes from './routes/support';
 import profileRoutes from './routes/profile';
 import analyticsRoutes from './routes/analytics';
 import settingsRoutes from './routes/settings';
+import refundsRoutes from './routes/refunds';
+import disputesRoutes from './routes/disputes';
 
 export function createApp() {
   const app = express();
@@ -69,7 +71,9 @@ export function createApp() {
   app.use('/api/profile', profileRoutes);
   app.use('/api/analytics', analyticsRoutes);
   app.use('/api/settings', settingsRoutes);
-
+  app.use('/api/refunds', refundsRoutes);
+  app.use('/api/disputes', disputesRoutes);
+  
   app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 
   app.use(

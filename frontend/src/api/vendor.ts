@@ -41,6 +41,28 @@ export interface VendorMe {
   };
 }
 
+export interface VendorDocument {
+  id: string;
+  vendor_id: string;
+  doc_type: string;
+  file_url: string;
+  file_name: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  review_notes: string | null;
+  uploaded_at: string;
+}
+
+export const getVendorDocuments = async (): Promise<VendorDocument[]> => {
+  const res = await apiFetch<{ data: VendorDocument[] }>('/vendor/documents');
+  return res.data;
+};
+
+export const addVendorDocument = (payload: { doc_type: string; file_url: string; file_name?: string }) =>
+  apiFetch<{ data: { document: VendorDocument } }>('/vendor/documents', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
 export const getVendorMe = async (): Promise<VendorMe> => {
   const res = await apiFetch<{ data: VendorMe }>('/vendor/me');
   return res.data;

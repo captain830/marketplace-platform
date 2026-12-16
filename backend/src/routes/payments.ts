@@ -9,13 +9,22 @@ import { getProvider, DEFAULT_PROVIDER } from '../services/payments';
 const router = Router();
 router.use(requireAuth);
 
+// ⚠️ Must be BEFORE /:orderId/status so "methods" is not treated as an orderId
+router.get('/methods', async (_req, res) => {
+  return ok(res, {
+    methods: [
+      { code: 'mpesa', label: 'M-Pesa STK Push', available: true },
+      { code: 'card', label: 'Card (Visa/Mastercard)', available: true },
+    ],
+  });
+});
+
 const initiateSchema = z.object({
   order_id: z.string().uuid(),
   method: z.enum(['mpesa', 'card']),
   phone: z.string().min(9).max(15).optional(),
 });
 
-// POST /api/payments/initiate
 router.post('/initiate', async (req, res) => {
   const parsed = initiateSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -23,7 +32,6 @@ router.post('/initiate', async (req, res) => {
   }
   const { order_id, method, phone } = parsed.data;
 
-  // 1) Load the order — must belong to this user, must be pending_payment
   const { data: order } = await supabaseAdmin
     .from('orders')
     .select('id, order_number, total, currency, status, customer_phone, customer_email')
@@ -36,7 +44,6 @@ router.post('/initiate', async (req, res) => {
     return fail(res, `Order is ${order.status}, cannot pay again`, 400);
   }
 
-  // 2) Reuse any existing 'pending' payment for this order? Otherwise create one
   const { data: existing } = await supabaseAdmin
     .from('payments')
     .select('id, provider_reference, status')
@@ -50,7 +57,6 @@ router.post('/initiate', async (req, res) => {
   let providerReference = existing?.provider_reference;
 
   if (!paymentId) {
-    // Create new payment row
     const phoneToUse = method === 'mpesa' ? (phone || order.customer_phone) : undefined;
     if (method === 'mpesa' && !phoneToUse) {
       return fail(res, 'Phone number required for M-Pesa', 400);
@@ -74,7 +80,6 @@ router.post('/initiate', async (req, res) => {
     if (error || !payment) return fail(res, error?.message ?? 'Could not create payment', 500);
     paymentId = payment.id;
 
-    // 3) Call the provider
     try {
       const provider = getProvider(DEFAULT_PROVIDER);
       const callbackUrl = `${env.BACKEND_URL}/api/webhooks/intasend`;
@@ -92,7 +97,6 @@ router.post('/initiate', async (req, res) => {
 
       providerReference = result.providerReference;
 
-      // Update payment with provider reference
       await supabaseAdmin
         .from('payments')
         .update({
@@ -139,7 +143,6 @@ router.post('/initiate', async (req, res) => {
     }
   }
 
-  // Existing payment — ask provider for status
   if (providerReference) {
     try {
       const provider = getProvider(DEFAULT_PROVIDER);
@@ -149,7 +152,7 @@ router.post('/initiate', async (req, res) => {
         provider_reference: providerReference,
         status: verified.status,
       });
-    } catch (e: any) {
+    } catch {
       return ok(res, { payment_id: paymentId, provider_reference: providerReference, status: 'processing' });
     }
   }
@@ -157,7 +160,6 @@ router.post('/initiate', async (req, res) => {
   return ok(res, { payment_id: paymentId, status: 'processing' });
 });
 
-// GET /api/payments/:orderId/status
 router.get('/:orderId/status', async (req, res) => {
   const { data: payment } = await supabaseAdmin
     .from('payments')
@@ -170,7 +172,6 @@ router.get('/:orderId/status', async (req, res) => {
 
   if (!payment) return fail(res, 'No payment for this order', 404);
 
-  // If still pending/processing with a provider_reference, ask provider live
   if (
     (payment.status === 'pending' || payment.status === 'processing') &&
     payment.provider_reference
@@ -180,7 +181,6 @@ router.get('/:orderId/status', async (req, res) => {
       const verified = await provider.verifyPayment(payment.provider_reference);
 
       if (verified.status === 'successful') {
-        // Settle the order + payment
         await supabaseAdmin
           .from('payments')
           .update({
@@ -191,15 +191,33 @@ router.get('/:orderId/status', async (req, res) => {
           .eq('id', payment.id);
 
         await supabaseAdmin
-  .from('orders')
-  .update({ status: 'paid' })
-  .eq('id', payment.order_id);
+          .from('orders')
+          .update({ status: 'paid' })
+          .eq('id', payment.order_id);
 
-// NEW: settle vendor earnings into their wallets
-await supabaseAdmin.rpc('settle_vendor_earnings', { p_order_id: payment.order_id });
+        // Email confirmation
+        const { data: fullOrder } = await supabaseAdmin
+          .from('orders')
+          .select('order_number, total, currency, customer_email')
+          .eq('id', payment.order_id)
+          .single();
 
-payment.status = 'successful';
-payment.paid_at = verified.paidAt ?? new Date().toISOString();
+        if (fullOrder?.customer_email) {
+          const { sendEmail, orderConfirmationHtml } = await import('../services/notifications/email');
+          sendEmail({
+            to: fullOrder.customer_email,
+            subject: `Order ${fullOrder.order_number} confirmed`,
+            html: orderConfirmationHtml(fullOrder.order_number, fullOrder.total, fullOrder.currency),
+          });
+        }
+
+        // Settle vendor earnings
+        await supabaseAdmin.rpc('settle_vendor_earnings', {
+          p_order_id: payment.order_id,
+        });
+
+        payment.status = 'successful';
+        payment.paid_at = verified.paidAt ?? new Date().toISOString();
       } else if (verified.status === 'failed' || verified.status === 'cancelled') {
         await supabaseAdmin
           .from('payments')
@@ -210,7 +228,7 @@ payment.paid_at = verified.paidAt ?? new Date().toISOString();
           .eq('id', payment.id);
         payment.status = verified.status;
       }
-    } catch (e) {
+    } catch {
       // keep existing status
     }
   }

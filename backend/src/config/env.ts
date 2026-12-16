@@ -2,11 +2,7 @@
 
 function required(name: string, fallback?: string): string {
   const v = process.env[name] ?? fallback;
-
-  if (!v) {
-    throw new Error(`Missing required env var: ${name}`);
-  }
-
+  if (!v) throw new Error(`Missing required env var: ${name}`);
   return v;
 }
 
@@ -25,4 +21,7 @@ export const env = {
   INTASEND_ENVIRONMENT: (process.env.INTASEND_ENVIRONMENT ?? 'sandbox') as
     | 'sandbox'
     | 'production',
+  // NEW: email sending
+  RESEND_API_KEY: process.env.RESEND_API_KEY ?? '',
+  EMAIL_FROM: process.env.EMAIL_FROM ?? 'Marketplace <onboarding@resend.dev>',
 } as const;

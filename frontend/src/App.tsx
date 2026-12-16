@@ -19,6 +19,7 @@ import Cart from './pages/customer/Cart';
 import Checkout from './pages/customer/Checkout';
 import Orders from './pages/customer/Orders';
 import OrderDetail from './pages/customer/OrderDetail';
+import PaymentPending from './pages/customer/PaymentPending';
 import ProfilePage from './pages/customer/Profile';
 import SupportPage from './pages/customer/Support';
 import TicketDetail from './pages/customer/TicketDetail';
@@ -39,6 +40,8 @@ import AdminPayouts from './pages/admin/Payouts';
 import AdminTickets from './pages/admin/Tickets';
 import AdminUsers from './pages/admin/Users';
 import AdminSettings from './pages/admin/Settings';
+import AdminRefunds from './pages/admin/Refunds';
+import AdminDisputes from './pages/admin/Disputes';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -79,6 +82,7 @@ export default function App() {
               <Route path="/cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
               <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
               <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+              <Route path="/orders/:orderId/pending" element={<ProtectedRoute><PaymentPending /></ProtectedRoute>} />
               <Route path="/orders/:id" element={<ProtectedRoute><OrderDetail /></ProtectedRoute>} />
               <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
               <Route path="/support" element={<ProtectedRoute><SupportPage /></ProtectedRoute>} />
@@ -86,72 +90,19 @@ export default function App() {
               <Route path="/vendor/register" element={<ProtectedRoute><RegisterVendor /></ProtectedRoute>} />
 
               {/* Admin */}
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute roles={['admin', 'super_admin']}>
-                    <AdminDashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin/vendors"
-                element={
-                  <ProtectedRoute roles={['admin', 'super_admin']}>
-                    <AdminVendors />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin/revenue"
-                element={
-                  <ProtectedRoute roles={['admin', 'super_admin']}>
-                    <AdminRevenue />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin/payouts"
-                element={
-                  <ProtectedRoute roles={['admin', 'super_admin']}>
-                    <AdminPayouts />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin/tickets"
-                element={
-                  <ProtectedRoute roles={['admin', 'super_admin']}>
-                    <AdminTickets />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin/users"
-                element={
-                  <ProtectedRoute roles={['admin', 'super_admin']}>
-                    <AdminUsers />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin/settings"
-                element={
-                  <ProtectedRoute roles={['admin', 'super_admin']}>
-                    <AdminSettings />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/admin" element={<ProtectedRoute roles={['admin', 'super_admin']}><AdminDashboard /></ProtectedRoute>} />
+              <Route path="/admin/vendors" element={<ProtectedRoute roles={['admin', 'super_admin']}><AdminVendors /></ProtectedRoute>} />
+              <Route path="/admin/revenue" element={<ProtectedRoute roles={['admin', 'super_admin']}><AdminRevenue /></ProtectedRoute>} />
+              <Route path="/admin/payouts" element={<ProtectedRoute roles={['admin', 'super_admin']}><AdminPayouts /></ProtectedRoute>} />
+              <Route path="/admin/tickets" element={<ProtectedRoute roles={['admin', 'super_admin']}><AdminTickets /></ProtectedRoute>} />
+              <Route path="/admin/users" element={<ProtectedRoute roles={['admin', 'super_admin']}><AdminUsers /></ProtectedRoute>} />
+              <Route path="/admin/settings" element={<ProtectedRoute roles={['admin', 'super_admin']}><AdminSettings /></ProtectedRoute>} />
+              <Route path="/admin/refunds" element={<ProtectedRoute roles={['admin', 'super_admin']}><AdminRefunds /></ProtectedRoute>} />
+              <Route path="/admin/disputes" element={<ProtectedRoute roles={['admin', 'super_admin']}><AdminDisputes /></ProtectedRoute>} />
             </Route>
 
             {/* Vendor dashboard */}
-            <Route
-              element={
-                <ProtectedRoute>
-                  <VendorLayout />
-                </ProtectedRoute>
-              }
-            >
+            <Route element={<ProtectedRoute><VendorLayout /></ProtectedRoute>}>
               <Route path="/vendor" element={<VendorOverview />} />
               <Route path="/vendor/analytics" element={<VendorAnalytics />} />
               <Route path="/vendor/orders" element={<VendorOrdersPage />} />

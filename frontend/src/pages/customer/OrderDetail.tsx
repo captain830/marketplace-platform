@@ -1,7 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
-import { getOrderById } from '../../api/orders';
+import { toast } from 'sonner';
+import { getOrderById, openDispute } from '../../api/orders';
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-warning/10 text-warning',
@@ -54,6 +55,26 @@ export default function OrderDetail() {
         </span>
       </div>
 
+      {order.status === 'paid' && (
+        <div className="mb-4 flex gap-2">
+          <button
+            onClick={() => {
+              const reason = prompt('Describe the issue:');
+              if (reason && reason.length >= 10) {
+                openDispute({ order_id: order.id, reason: 'issue', description: reason })
+                  .then(() => toast.success('Dispute opened — admin will review'))
+                  .catch((e: Error) => toast.error(e.message));
+              } else if (reason) {
+                toast.error('Please describe the issue in at least 10 characters');
+              }
+            }}
+            className="text-sm border border-border px-3 py-1.5 rounded-md hover:bg-muted"
+          >
+            Report an issue
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
           {order.vendor_orders.map((vo) => (
@@ -98,7 +119,7 @@ export default function OrderDetail() {
                 </span>
                 {vo.tracking_number && (
                   <span className="text-muted-foreground">
-                    Tracking: <span className="text-foreground">{vo.tracking_number}</span>
+                    Tracking: <span className="text-foreground font-mono">{vo.tracking_number}</span>
                   </span>
                 )}
               </div>

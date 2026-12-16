@@ -261,6 +261,8 @@ export function Header() {
                       >
                         Admin · Tickets
                       </Link>
+                      <Link to="/admin/refunds" onClick={() => setUserMenuOpen(false)} className="block px-3 py-2 text-sm hover:bg-muted">Admin · Refunds</Link>
+<Link to="/admin/disputes" onClick={() => setUserMenuOpen(false)} className="block px-3 py-2 text-sm hover:bg-muted">Admin · Disputes</Link>
                     </>
                   )}
 
