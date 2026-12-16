@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { getWishlist, removeFromWishlist } from '../../api/marketplace';
 import { PriceTag } from '../../components/shared/PriceTag';
 
@@ -13,7 +14,23 @@ export default function Wishlist() {
 
   const removeMut = useMutation({
     mutationFn: (productId: string) => removeFromWishlist(productId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['wishlist'] }),
+    onMutate: async (productId: string) => {
+      // Cancel refetches so they don't overwrite our optimistic update
+      await qc.cancelQueries({ queryKey: ['wishlist'] });
+      const prev = qc.getQueryData<any[]>(['wishlist']);
+
+      // Immediately remove the item from cache — 0ms, no waiting
+      qc.setQueryData<any[]>(['wishlist'], (old) =>
+        (old ?? []).filter((w) => w.product_id !== productId)
+      );
+
+      return { prev };
+    },
+    onError: (e: Error, _id, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['wishlist'], ctx.prev);
+      toast.error(e.message || 'Could not remove from wishlist');
+    },
+    onSuccess: () => toast.success('Removed from wishlist'),
   });
 
   return (
@@ -80,8 +97,10 @@ export default function Wishlist() {
                 </div>
                 <button
                   onClick={() => removeMut.mutate(p.id)}
-                  className="text-muted-foreground hover:text-destructive p-2"
-                  aria-label="Remove"
+                  disabled={removeMut.isPending}
+                  className="text-muted-foreground hover:text-destructive p-2 disabled:opacity-40 transition"
+                  aria-label="Remove from wishlist"
+                  title="Remove from wishlist"
                 >
                   <Trash2 size={16} />
                 </button>
