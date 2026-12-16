@@ -33,6 +33,7 @@ export default function VendorProducts() {
     mutationFn: (id: string) => deleteVendorProduct(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['vendorProducts'] });
+      qc.invalidateQueries({ queryKey: ['products'] });
       toast.success('Product deleted');
     },
     onError: (e: Error) => toast.error(e.message || 'Delete failed'),
@@ -43,6 +44,7 @@ export default function VendorProducts() {
       updateVendorProduct(p.id, { is_active: !p.is_active }),
     onSuccess: (_, p) => {
       qc.invalidateQueries({ queryKey: ['vendorProducts'] });
+      qc.invalidateQueries({ queryKey: ['products'] });
       toast.success(p.is_active ? 'Product unpublished' : 'Product published');
     },
     onError: (e: Error) => toast.error(e.message || 'Update failed'),
@@ -240,6 +242,7 @@ function ProductModal({
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['vendorProducts'] });
+      qc.invalidateQueries({ queryKey: ['products'] });
       toast.success(product ? 'Product updated' : 'Product created');
       onClose();
     },
